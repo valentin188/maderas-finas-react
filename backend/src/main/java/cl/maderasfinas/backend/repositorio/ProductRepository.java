@@ -1,0 +1,1 @@
+package cl.maderasfinas.backend.repositorio; import cl.maderasfinas.backend.modelo.Product; import org.springframework.data.jpa.repository.JpaRepository; import java.util.Optional; public interface ProductRepository extends JpaRepository<Product,Long>{Optional<Product> findByCodigoIgnoreCase(String codigo);}

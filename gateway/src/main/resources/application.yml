@@ -1,0 +1,25 @@
+spring:
+  application:
+    name: maderas-finas-gateway
+  cloud:
+    gateway:
+      server:
+        webflux:
+          routes:
+            - id: maderas-finas-api
+              uri: ${BACKEND_URI:http://127.0.0.1:8081}
+              predicates:
+                - Path=/maderas-finas-api/**
+              filters:
+                - StripPrefix=1
+            - id: maderas-finas-swagger
+              uri: ${BACKEND_URI:http://127.0.0.1:8081}
+              predicates:
+                - Path=/swagger-ui.html,/swagger-ui/**,/v3/api-docs/**
+server:
+  port: ${GATEWAY_PORT:8080}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

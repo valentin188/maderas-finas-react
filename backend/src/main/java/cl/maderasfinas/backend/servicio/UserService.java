@@ -1,0 +1,9 @@
+package cl.maderasfinas.backend.servicio;
+import cl.maderasfinas.backend.dto.ApiDtos.UserRequest;import cl.maderasfinas.backend.modelo.*;import cl.maderasfinas.backend.repositorio.UserRepository;import org.springframework.http.HttpStatus;import org.springframework.security.crypto.password.PasswordEncoder;import org.springframework.stereotype.Service;import org.springframework.transaction.annotation.Transactional;import org.springframework.web.server.ResponseStatusException;import java.util.List;
+@Service public class UserService {
+ private final UserRepository repo;private final PasswordEncoder encoder;public UserService(UserRepository r,PasswordEncoder e){repo=r;encoder=e;}public List<UserAccount> all(){return repo.findAll();}
+ @Transactional public UserAccount create(UserRequest r){if(repo.existsByEmailIgnoreCase(r.email()))throw new ResponseStatusException(HttpStatus.CONFLICT,"El correo ya existe");if(r.password()==null||r.password().length()<8)throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"La contraseña debe tener al menos 8 caracteres");return repo.save(new UserAccount(r.run(),r.nombre().trim(),r.apellidos().trim(),r.email().trim(),encoder.encode(r.password()),role(r.tipo()),r.telefono(),r.region(),r.comuna(),r.direccion()));}
+ @Transactional public UserAccount update(Long id,UserRequest r){UserAccount u=repo.findById(id).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND));u.update(r.nombre(),r.apellidos(),r.telefono(),r.direccion(),role(r.tipo()));return u;}
+ @Transactional public void delete(Long id){if(!repo.existsById(id))throw new ResponseStatusException(HttpStatus.NOT_FOUND);repo.deleteById(id);}
+ private Role role(String x){return switch(x==null?"":x.trim().toLowerCase()){case "admin","administrador"->Role.ADMIN;case "vendedor"->Role.VENDEDOR;case "cliente"->Role.CLIENTE;default->throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Rol inválido");};}
+}
