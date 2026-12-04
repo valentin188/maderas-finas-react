@@ -1,5 +1,5 @@
 const API_ROOT =
-  import.meta.env.VITE_API_ROOT ||
+  import.meta.env?.VITE_API_ROOT ||
   '/maderas-finas-api';
 
 export async function apiRequest(path, options = {}) {
