@@ -106,16 +106,12 @@ public class SecurityConfig {
                     )) {
 
                         return cookie.getValue();
-
                     }
-
                 }
             }
 
             return null;
-
         };
-
     }
 
     @Bean
