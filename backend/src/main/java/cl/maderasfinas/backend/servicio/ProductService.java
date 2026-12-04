@@ -1,184 +1,134 @@
-package cl.maderasfinas.backend.modelo;
+package cl.maderasfinas.backend.servicio;
 
-import jakarta.persistence.*;
-import jakarta.validation.constraints.*;
+import cl.maderasfinas.backend.modelo.Product;
+import cl.maderasfinas.backend.repositorio.ProductRepository;
 
-import java.math.BigDecimal;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
-@Entity
-@Table(
-    name = "productos",
-    uniqueConstraints = @UniqueConstraint(
-        columnNames = "codigo"
-    )
-)
-public class Product {
+import java.util.List;
 
-    @Id
-    @GeneratedValue(
-        strategy = GenerationType.IDENTITY
-    )
-    private Long id;
+@Service
+public class ProductService {
 
-    @NotBlank
-    @Column(nullable = false, length = 20)
-    private String codigo;
+    private final ProductRepository repo;
 
-    @NotBlank
-    @Column(nullable = false, length = 100)
-    private String nombre;
+    public ProductService(ProductRepository repo) {
+        this.repo = repo;
+    }
 
-    @NotBlank
-    @Column(nullable = false, length = 60)
-    private String categoria;
+    @Transactional(readOnly = true)
+    public List<Product> all() {
+        return repo.findAll();
+    }
 
-    @NotBlank
-    @Column(nullable = false, length = 80)
-    private String material;
+    @Transactional(readOnly = true)
+    public Product byCode(String codigo) {
 
-    @Min(1)
-    @Column(nullable = false)
-    private int tiempo;
+        return repo.findByCodigoIgnoreCase(codigo)
 
-    @NotNull
-    @DecimalMin("0.0")
-    @Column(
-        nullable = false,
-        precision = 12,
-        scale = 2
-    )
-    private BigDecimal precio;
+            .orElseThrow(() ->
+                new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Producto no encontrado"
+                )
+            );
+    }
 
-    @Min(0)
-    @Column(nullable = false)
-    private int stock;
+    @Transactional
+    public Product create(Product producto) {
 
-    @Min(0)
-    @Column(nullable = false)
-    private int stockCritico;
+        if (repo.findByCodigoIgnoreCase(
+            producto.getCodigo()
+        ).isPresent()) {
 
-    @NotBlank
-    @Column(nullable = false, length = 200)
-    private String imagen;
+            throw new ResponseStatusException(
+                HttpStatus.CONFLICT,
+                "El codigo de producto ya existe"
+            );
+        }
 
-    protected Product() {}
+        try {
 
-    public Product(
+            return repo.saveAndFlush(producto);
 
+        } catch (DataIntegrityViolationException error) {
+
+            throw new ResponseStatusException(
+                HttpStatus.CONFLICT,
+                "No fue posible registrar el producto"
+            );
+        }
+    }
+
+    @Transactional
+    public Product update(
         String codigo,
-        String nombre,
-        String categoria,
-        String material,
-        int tiempo,
-        BigDecimal precio,
-        int stock,
-        int stockCritico,
-        String imagen
-
+        Product producto
     ) {
 
-        this.codigo = codigo;
-        this.nombre = nombre;
-        this.categoria = categoria;
-        this.material = material;
-        this.tiempo = tiempo;
-        this.precio = precio;
-        this.stock = stock;
-        this.stockCritico = stockCritico;
-        this.imagen = imagen;
+        Product existente =
+            buscarParaActualizar(codigo);
 
-    }
+        if (!existente.getCodigo()
+            .equals(producto.getCodigo())) {
 
-    public Long getId() {
-        return id;
-    }
-
-    public String getCodigo() {
-        return codigo;
-    }
-
-    public String getNombre() {
-        return nombre;
-    }
-
-    public String getCategoria() {
-        return categoria;
-    }
-
-    public String getMaterial() {
-        return material;
-    }
-
-    public int getTiempo() {
-        return tiempo;
-    }
-
-    public BigDecimal getPrecio() {
-        return precio;
-    }
-
-    public int getStock() {
-        return stock;
-    }
-
-    public int getStockCritico() {
-        return stockCritico;
-    }
-
-    public String getImagen() {
-        return imagen;
-    }
-
-    public void updateFrom(Product producto) {
-
-        codigo = producto.codigo;
-        nombre = producto.nombre;
-        categoria = producto.categoria;
-        material = producto.material;
-        tiempo = producto.tiempo;
-        precio = producto.precio;
-        stock = producto.stock;
-        stockCritico = producto.stockCritico;
-        imagen = producto.imagen;
-
-    }
-
-    public void reduceStock(int cantidad) {
-
-        if (cantidad < 1) {
-
-            throw new IllegalArgumentException(
-                "La cantidad debe ser mayor que cero"
-            );
-
-        }
-
-        if (stock < cantidad) {
-
-            throw new IllegalArgumentException(
-                "Stock insuficiente para " + codigo
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "No se permite modificar el codigo del producto"
             );
         }
 
-        stock -= cantidad;
+        existente.updateFrom(producto);
+
+        try {
+
+            return repo.saveAndFlush(existente);
+
+        } catch (DataIntegrityViolationException error) {
+
+            throw new ResponseStatusException(
+                HttpStatus.CONFLICT,
+                "No fue posible actualizar el producto"
+            );
+        }
     }
 
-    public void restoreStock(int cantidad) {
+    @Transactional
+    public void delete(String codigo) {
 
-        if (cantidad < 1) {
+        Product producto =
+            buscarParaActualizar(codigo);
 
-            throw new IllegalArgumentException(
-                "La cantidad a reponer debe ser mayor que cero"
+        try {
+
+            repo.delete(producto);
+
+            repo.flush();
+
+        } catch (DataIntegrityViolationException error) {
+
+            throw new ResponseStatusException(
+                HttpStatus.CONFLICT,
+                "No se puede eliminar un producto asociado a otros registros"
             );
         }
+    }
 
-        if (cantidad > Integer.MAX_VALUE - stock) {
+    private Product buscarParaActualizar(
+        String codigo
+    ) {
 
-            throw new IllegalArgumentException(
-                "La reposicion supera el limite de inventario"
+        return repo.findByCodigoForUpdate(codigo)
+
+            .orElseThrow(() ->
+                new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Producto no encontrado"
+                )
             );
-        }
-
-        stock += cantidad;
     }
 }
