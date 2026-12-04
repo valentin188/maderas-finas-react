@@ -1,4 +1,4 @@
-package cl.maderasfinas.reports.client
+package cl.maderasfinas.reports.client;
 
 import cl.maderasfinas.reports.dto.OrderDto;
 
