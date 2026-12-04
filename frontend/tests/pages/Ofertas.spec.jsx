@@ -74,9 +74,7 @@ describe('Ofertas - Maderas Finas', () => {
   ];
 
   beforeEach(() => {
-
     localStorage.clear();
-
     guardarCatalogoProductos(productos);
   });
 
