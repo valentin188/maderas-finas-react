@@ -1,5 +1,6 @@
 package cl.maderasfinas.reports.configuracion;
 
+import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.Cookie;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -107,11 +108,14 @@ public class SecurityConfig {
                         return cookie.getValue();
 
                     }
+
                 }
             }
 
             return null;
+
         };
+
     }
 
     @Bean
@@ -133,6 +137,7 @@ public class SecurityConfig {
         );
 
         return converter;
+
     }
 
     @Bean
@@ -156,6 +161,14 @@ public class SecurityConfig {
 
             .authorizeHttpRequests(auth -> auth
 
+                // Permitir procesamiento interno de errores
+
+                .dispatcherTypeMatchers(
+                    DispatcherType.ERROR
+                ).permitAll()
+
+                // Documentacion y monitoreo
+
                 .requestMatchers(
                     HttpMethod.GET,
                     "/swagger-ui.html",
@@ -165,12 +178,17 @@ public class SecurityConfig {
                     "/actuator/info"
                 ).permitAll()
 
+                // Reportes exclusivos para administradores
+
                 .requestMatchers(
                     HttpMethod.GET,
                     "/api/v1/reports/**"
                 ).hasRole("ADMIN")
 
+                // Bloquear solicitudes no autorizadas
+
                 .anyRequest().denyAll()
+
             )
 
             .oauth2ResourceServer(oauth -> oauth
@@ -182,8 +200,11 @@ public class SecurityConfig {
                         converter
                     )
                 )
+
             );
 
         return http.build();
+
     }
+
 }
