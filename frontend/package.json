@@ -1,14 +1,17 @@
+
 {
   "name": "maderas-finas-react",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test": "karma start karma.conf.cjs --single-run"
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
     "bootstrap": "^5.3.8",
@@ -18,29 +21,19 @@
     "react-router-dom": "^7.18.4"
   },
   "devDependencies": {
-    "@babel/core": "^8.0.9",
-    "@babel/preset-env": "^8.0.7",
-    "@babel/preset-react": "^8.0.1",
     "@eslint/js": "^10.0.1",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.1.2",
-    "babel-loader": "^10.1.1",
-    "babel-plugin-istanbul": "^8.0.0",
+    "@vitest/coverage-v8": "4.1.4",
     "eslint": "^10.13.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.7",
     "globals": "^17.13.0",
-    "jasmine-core": "^7.0.2",
-    "karma": "^6.4.4",
-    "karma-coverage": "^2.2.1",
-    "karma-firefox-launcher": "^2.1.3",
-    "karma-jasmine": "^5.1.0",
-    "karma-webpack": "^5.0.1",
+    "jsdom": "^28.0.0",
     "vite": "^8.3.4",
-    "webpack": "^5.112.2",
-    "webpack-cli": "^7.2.3"
+    "vitest": "4.1.4"
   }
 }
