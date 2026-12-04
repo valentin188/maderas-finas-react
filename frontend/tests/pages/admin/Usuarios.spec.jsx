@@ -1,6 +1,15 @@
 import React from 'react';
 
 import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  afterEach,
+  vi
+} from 'vitest';
+
+import {
   fireEvent,
   render,
   screen,
@@ -22,13 +31,15 @@ describe('CRUD de usuarios - Maderas Finas', () => {
     run: '111111111',
     nombre: 'Ana',
     apellidos: 'Perez',
-    email: 'ana@gmail.com',
+    email: 'ana@example.com',
     telefono: '+56912345678',
     region: 'Región Metropolitana de Santiago',
     comuna: 'Santiago',
     direccion: 'Calle de prueba 123',
     tipo: 'Cliente'
   };
+
+  usuarioInicial.email = 'ana.prueba@gmail.com';
 
   const respuesta = (datos, status = 200) =>
     new Response(
@@ -47,16 +58,22 @@ describe('CRUD de usuarios - Maderas Finas', () => {
 
     usuarios = [{ ...usuarioInicial }];
 
-    spyOn(window, 'confirm').and.returnValue(true);
-    spyOn(window, 'scrollTo');
+    vi.spyOn(window, 'confirm')
+      .mockReturnValue(true);
 
-    fetchMock = spyOn(window, 'fetch')
-      .and.callFake(async (url, opciones = {}) => {
+    vi.spyOn(window, 'scrollTo')
+      .mockImplementation(() => {});
+
+    fetchMock = vi.spyOn(globalThis, 'fetch')
+      .mockImplementation(async (url, opciones = {}) => {
 
         const metodo = opciones.method || 'GET';
 
         const ruta = String(url);
-        const id = Number(ruta.split('/').pop());
+
+        const id = Number(
+          ruta.split('/').pop()
+        );
 
         if (metodo === 'GET') {
           return respuesta(usuarios);
@@ -66,12 +83,12 @@ describe('CRUD de usuarios - Maderas Finas', () => {
 
           const datos = JSON.parse(opciones.body);
 
-          const { password, ...datosPublicos } = datos;
-
           const nuevoUsuario = {
-            ...datosPublicos,
+            ...datos,
             id: 2
           };
+
+          delete nuevoUsuario.password;
 
           usuarios.push(nuevoUsuario);
 
@@ -82,11 +99,11 @@ describe('CRUD de usuarios - Maderas Finas', () => {
 
           const datos = JSON.parse(opciones.body);
 
-          const { password, ...datosPublicos } = datos;
+          delete datos.password;
 
           usuarios = usuarios.map(u =>
             u.id === id
-              ? { ...u, ...datosPublicos }
+              ? { ...u, ...datos }
               : u
           );
 
@@ -105,15 +122,21 @@ describe('CRUD de usuarios - Maderas Finas', () => {
         }
 
         return respuesta(
-          { message: 'Método no permitido' },
+          {
+            message: 'Método no permitido'
+          },
           405
         );
       });
   });
 
   afterEach(() => {
+
     cleanup();
+
     localStorage.clear();
+
+    vi.restoreAllMocks();
   });
 
   const montar = async () => {
@@ -124,7 +147,9 @@ describe('CRUD de usuarios - Maderas Finas', () => {
       </MemoryRouter>
     );
 
-    await screen.findByText('ana@gmail.com');
+    await screen.findByText(
+      usuarioInicial.email
+    );
   };
 
   const cambiar = (campo, valor) => {
@@ -138,7 +163,7 @@ describe('CRUD de usuarios - Maderas Finas', () => {
   };
 
   const solicitudes = metodo =>
-    fetchMock.calls.allArgs().filter(
+    fetchMock.mock.calls.filter(
       ([url, opciones]) =>
         (opciones?.method || 'GET') === metodo
     );
@@ -159,7 +184,7 @@ describe('CRUD de usuarios - Maderas Finas', () => {
     await montar();
 
     expect(
-      screen.getByText('ana@gmail.com')
+      screen.getByText(usuarioInicial.email)
     ).toBeTruthy();
 
     expect(
@@ -191,7 +216,7 @@ describe('CRUD de usuarios - Maderas Finas', () => {
     cambiar('run', '123456785');
     cambiar('nombre', 'Pedro');
     cambiar('apellidos', 'Gonzalez');
-    cambiar('email', 'pedro@gmail.com');
+    cambiar('email', 'pedro.prueba@gmail.com');
     cambiar('password', 'Prueba1234');
     cambiar('telefono', '+56987654321');
 
@@ -211,20 +236,24 @@ describe('CRUD de usuarios - Maderas Finas', () => {
     );
 
     expect(
-      await screen.findByText('pedro@gmail.com')
+      await screen.findByText(
+        'pedro.prueba@gmail.com'
+      )
     ).toBeTruthy();
 
     expect(
       solicitudes('POST').length
     ).toBe(1);
 
-    const [url, opciones] = solicitudes('POST')[0];
+    const [url, opciones] =
+      solicitudes('POST')[0];
 
-    expect(String(url)).toMatch(/\/users$/);
+    expect(String(url))
+      .toMatch(/\/users$/);
 
     expect(
       JSON.parse(opciones.body).email
-    ).toBe('pedro@gmail.com');
+    ).toBe('pedro.prueba@gmail.com');
   });
 
   it('debe actualizar un usuario mediante PUT', async () => {
@@ -253,9 +282,11 @@ describe('CRUD de usuarios - Maderas Finas', () => {
       solicitudes('PUT').length
     ).toBe(1);
 
-    const [url, opciones] = solicitudes('PUT')[0];
+    const [url, opciones] =
+      solicitudes('PUT')[0];
 
-    expect(String(url)).toMatch(/\/users\/1$/);
+    expect(String(url))
+      .toMatch(/\/users\/1$/);
 
     expect(
       JSON.parse(opciones.body).nombre
@@ -276,10 +307,16 @@ describe('CRUD de usuarios - Maderas Finas', () => {
       })
     );
 
+    await screen.findByText(
+      'No se encontraron usuarios.'
+    );
+
     await waitFor(() => {
 
       expect(
-        screen.queryByText('ana@gmail.com')
+        screen.queryByText(
+          usuarioInicial.email
+        )
       ).toBeNull();
     });
 
@@ -316,7 +353,7 @@ describe('CRUD de usuarios - Maderas Finas', () => {
 
     await montar();
 
-    window.confirm.and.returnValue(false);
+    window.confirm.mockReturnValue(false);
 
     fireEvent.click(
       screen.getByRole('button', {
@@ -325,7 +362,7 @@ describe('CRUD de usuarios - Maderas Finas', () => {
     );
 
     expect(
-      screen.getByText('ana@gmail.com')
+      screen.getByText(usuarioInicial.email)
     ).toBeTruthy();
 
     expect(
@@ -335,9 +372,11 @@ describe('CRUD de usuarios - Maderas Finas', () => {
 
   it('debe mostrar errores del backend', async () => {
 
-    fetchMock.and.callFake(async () =>
+    fetchMock.mockImplementation(async () =>
       respuesta(
-        { message: 'Error de conexión' },
+        {
+          message: 'Error de conexión'
+        },
         500
       )
     );
