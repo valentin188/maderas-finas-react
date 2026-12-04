@@ -32,6 +32,7 @@ jobs:
         working-directory: frontend
 
     steps:
+
       - name: Descargar codigo fuente
         uses: actions/checkout@v6
 
@@ -39,7 +40,8 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: '24'
-          package-manager-cache: false
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
 
       - name: Verificar versiones
         run: |
@@ -48,14 +50,7 @@ jobs:
 
       - name: Instalar dependencias
         id: dependencias
-        run: npm install --no-audit --no-fund
-
-      - name: Guardar dependencias actualizadas
-        uses: actions/upload-artifact@v7
-        with:
-          name: package-lock-actualizado
-          path: frontend/package-lock.json
-          retention-days: 30
+        run: npm ci --no-audit --no-fund
 
       - name: Ejecutar pruebas y cobertura
         run: |
