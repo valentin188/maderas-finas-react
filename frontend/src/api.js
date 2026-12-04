@@ -3,7 +3,9 @@ const API_ROOT =
   '/maderas-finas-api';
 
 export async function apiRequest(path, options = {}) {
+
   const headers = new Headers(options.headers || {});
+
   let body = options.body;
 
   if (
@@ -11,8 +13,11 @@ export async function apiRequest(path, options = {}) {
     typeof body !== 'string' &&
     !(body instanceof FormData)
   ) {
+
     headers.set('Content-Type', 'application/json');
+
     body = JSON.stringify(body);
+
   }
 
   const response = await fetch(
@@ -26,7 +31,9 @@ export async function apiRequest(path, options = {}) {
   );
 
   if (response.status === 204) {
+
     return null;
+
   }
 
   const type =
@@ -37,27 +44,33 @@ export async function apiRequest(path, options = {}) {
     : await response.text();
 
   if (!response.ok) {
+
     throw new Error(
       payload?.detail ||
       payload?.message ||
       payload?.error ||
       `Error ${response.status}`
     );
+
   }
 
   return payload;
+
 }
 
 export const apiLogin = async (email, password) => {
+
   const respuesta = await apiRequest('auth/login', {
     method: 'POST',
     body: { email, password }
   });
 
   return respuesta.usuario;
+
 };
 
 export const apiRegister = async (user) => {
+
   const {
     run,
     nombre,
@@ -86,6 +99,7 @@ export const apiRegister = async (user) => {
   });
 
   return respuesta.usuario;
+
 };
 
 export const apiCurrentUser = async () =>
@@ -181,4 +195,64 @@ export const apiUpdateOrderStatus = (id, estado) =>
       method: 'PATCH',
       body: { estado }
     }
+  );
+
+function construirRutaReporte(
+  ruta,
+  desde,
+  hasta
+) {
+
+  const parametros = new URLSearchParams();
+
+  if (desde) {
+    parametros.set('desde', desde);
+  }
+
+  if (hasta) {
+    parametros.set('hasta', hasta);
+  }
+
+  const consulta = parametros.toString();
+
+  return consulta
+    ? `${ruta}?${consulta}`
+    : ruta;
+
+}
+
+export const apiSalesReport = (desde, hasta) =>
+  apiRequest(
+    construirRutaReporte(
+      'reports/sales',
+      desde,
+      hasta
+    )
+  );
+
+export const apiDailySales = (desde, hasta) =>
+  apiRequest(
+    construirRutaReporte(
+      'reports/sales/daily',
+      desde,
+      hasta
+    )
+  );
+
+export const apiBestSellingProducts = (desde, hasta) =>
+  apiRequest(
+    construirRutaReporte(
+      'reports/sales/products',
+      desde,
+      hasta
+    )
+  );
+
+export const apiSalesByStatus = (desde, hasta) =>
+  apiRequest(
+    construirRutaReporte(
+      'reports/sales/status',
+      desde,
+      hasta
+    )
   );
