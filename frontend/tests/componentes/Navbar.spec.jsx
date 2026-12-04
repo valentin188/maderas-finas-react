@@ -1,83 +1,336 @@
-import { render, screen } from '@testing-library/react';
+import React from 'react';
+
+import {
+  describe,
+  it,
+  expect,
+  afterEach,
+  vi
+} from 'vitest';
+
+import {
+  render,
+  screen,
+  fireEvent,
+  cleanup
+} from '@testing-library/react';
+
 import { MemoryRouter } from 'react-router-dom';
+
 import Navbar from '../../src/components/Navbar';
 
-describe('Componente Navbar', () => {
+describe('Navbar - Maderas Finas', () => {
+
+  afterEach(() => {
+
+    cleanup();
+
+    vi.restoreAllMocks();
+  });
+
+  const montar = ({
+    usuarioActual = null,
+    cantidadCarrito = 0,
+    cerrarSesion = vi.fn()
+  } = {}) => {
+
+    render(
+      <MemoryRouter>
+
+        <Navbar
+          usuarioActual={usuarioActual}
+          cantidadCarrito={cantidadCarrito}
+          cerrarSesion={cerrarSesion}
+        />
+
+      </MemoryRouter>
+    );
+
+    return cerrarSesion;
+  };
+
   it('debe mostrar el nombre de la tienda', () => {
-    render(
-      <MemoryRouter>
-        <Navbar />
-      </MemoryRouter>
-    );
 
-    expect(screen.getByText(/Maderas Finas/i)).toBeTruthy();
-  });
-
-  it('debe mostrar el enlace a productos', () => {
-    render(
-      <MemoryRouter>
-        <Navbar />
-      </MemoryRouter>
-    );
+    montar();
 
     expect(
-      screen.getByRole('link', { name: /productos/i })
+      screen.getByText('Maderas Finas')
     ).toBeTruthy();
   });
 
-  it('debe mostrar la cantidad de productos en el carrito', () => {
-    render(
-      <MemoryRouter>
-        <Navbar cantidadCarrito={3} />
-      </MemoryRouter>
-    );
+  it('debe mostrar el logotipo de la empresa', () => {
 
-    expect(screen.getByText('3')).toBeTruthy();
-  });
-
-  it('debe mostrar los enlaces de navegación', () => {
-    render(
-      <MemoryRouter>
-        <Navbar />
-      </MemoryRouter>
-    );
+    montar();
 
     expect(
-      screen.getByRole('link', { name: /^home$/i })
+      screen.getByRole('img', {
+        name: 'Marca Maderas Finas'
+      }).getAttribute('src')
+    ).toBe('/img/logo/logo.jpg');
+  });
+
+  it('debe mostrar los enlaces públicos', () => {
+
+    montar();
+
+    const enlaces = [
+      ['Home', '/'],
+      ['Productos', '/productos'],
+      ['Categorías', '/categorias'],
+      ['Ofertas', '/ofertas']
+    ];
+
+    enlaces.forEach(([nombre, ruta]) => {
+
+      expect(
+        screen.getByRole('link', {
+          name: nombre
+        }).getAttribute('href')
+      ).toBe(ruta);
+    });
+  });
+
+  it('debe mostrar el acceso al inicio de sesión', () => {
+
+    montar();
+
+    expect(
+      screen.getByRole('link', {
+        name: 'Iniciar Sesión'
+      }).getAttribute('href')
+    ).toBe('/login');
+  });
+
+  it('debe mostrar el acceso al registro', () => {
+
+    montar();
+
+    expect(
+      screen.getByRole('link', {
+        name: 'Registrarse'
+      }).getAttribute('href')
+    ).toBe('/registro');
+  });
+
+  it('debe mostrar la cantidad de productos del carrito', () => {
+
+    montar({
+      cantidadCarrito: 3
+    });
+
+    expect(
+      screen.getByText('3')
     ).toBeTruthy();
 
     expect(
-      screen.getByRole('link', { name: /productos/i })
+      screen.getByRole('link', {
+        name: /carrito/i
+      }).getAttribute('href')
+    ).toBe('/carrito');
+  });
+
+  it('debe mostrar las opciones del administrador', () => {
+
+    montar({
+      usuarioActual: {
+        nombre: 'Ana',
+        tipo: 'Admin'
+      }
+    });
+
+    expect(
+      screen.getByRole('link', {
+        name: 'Administración'
+      }).getAttribute('href')
+    ).toBe('/admin');
+
+    expect(
+      screen.getByText('Administrador')
     ).toBeTruthy();
+
+    expect(
+      screen.getByRole('link', {
+        name: 'Volver a la tienda'
+      }).getAttribute('href')
+    ).toBe('/');
+
+    expect(
+      screen.queryByRole('link', {
+        name: 'Productos'
+      })
+    ).toBeNull();
+
+    expect(
+      screen.queryByRole('link', {
+        name: 'Categorías'
+      })
+    ).toBeNull();
+
+    expect(
+      screen.queryByRole('link', {
+        name: 'Ofertas'
+      })
+    ).toBeNull();
+
+    expect(
+      screen.queryByRole('link', {
+        name: /carrito/i
+      })
+    ).toBeNull();
   });
 
-  it('muestra solo enlaces internos y retorno a tienda para administración', () => {
-    render(
-      <MemoryRouter>
-        <Navbar usuarioActual={{ tipo: 'Admin' }} cantidadCarrito={2} />
-      </MemoryRouter>
+  it('debe mostrar las opciones del vendedor', () => {
+
+    montar({
+      usuarioActual: {
+        nombre: 'Pedro',
+        tipo: 'Vendedor'
+      }
+    });
+
+    expect(
+      screen.getByRole('link', {
+        name: 'Pedidos'
+      }).getAttribute('href')
+    ).toBe('/pedidos');
+
+    expect(
+      screen.getByText('Vendedor')
+    ).toBeTruthy();
+
+    expect(
+      screen.getByRole('link', {
+        name: 'Volver a la tienda'
+      })
+    ).toBeTruthy();
+
+    expect(
+      screen.queryByRole('link', {
+        name: 'Administración'
+      })
+    ).toBeNull();
+
+    expect(
+      screen.queryByRole('link', {
+        name: 'Productos'
+      })
+    ).toBeNull();
+
+    expect(
+      screen.queryByRole('link', {
+        name: /carrito/i
+      })
+    ).toBeNull();
+  });
+
+  it('debe mostrar las opciones del cliente', () => {
+
+    montar({
+      usuarioActual: {
+        nombre: 'Ana',
+        tipo: 'Cliente'
+      },
+      cantidadCarrito: 2
+    });
+
+    expect(
+      screen.getByText('Cliente')
+    ).toBeTruthy();
+
+    expect(
+      screen.getByRole('link', {
+        name: 'Productos'
+      })
+    ).toBeTruthy();
+
+    expect(
+      screen.getByRole('link', {
+        name: /carrito/i
+      })
+    ).toBeTruthy();
+
+    expect(
+      screen.queryByRole('link', {
+        name: 'Administración'
+      })
+    ).toBeNull();
+
+    expect(
+      screen.queryByRole('link', {
+        name: 'Pedidos'
+      })
+    ).toBeNull();
+  });
+
+  it('debe mostrar el nombre del usuario autenticado', () => {
+
+    montar({
+      usuarioActual: {
+        nombre: 'Ana Maria',
+        tipo: 'Cliente'
+      }
+    });
+
+    expect(
+      screen.getByText('Ana')
+    ).toBeTruthy();
+
+    expect(
+      screen.queryByRole('link', {
+        name: 'Iniciar Sesión'
+      })
+    ).toBeNull();
+
+    expect(
+      screen.queryByRole('link', {
+        name: 'Registrarse'
+      })
+    ).toBeNull();
+  });
+
+  it('debe permitir cerrar la sesión', () => {
+
+    const cerrarSesion = montar({
+      usuarioActual: {
+        nombre: 'Ana',
+        tipo: 'Cliente'
+      }
+    });
+
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Cerrar sesión'
+      })
     );
 
-    expect(screen.getByRole('link', { name: /administración/i })).toBeTruthy();
-    expect(screen.getByRole('link', { name: /volver a la tienda/i })).toBeTruthy();
-    expect(screen.queryByRole('link', { name: /productos/i })).toBeNull();
-    expect(screen.queryByRole('link', { name: /categorías/i })).toBeNull();
-    expect(screen.queryByRole('link', { name: /ofertas/i })).toBeNull();
-    expect(screen.queryByRole('link', { name: /carrito/i })).toBeNull();
+    expect(cerrarSesion)
+      .toHaveBeenCalledTimes(1);
   });
 
-  it('muestra solo pedidos y retorno a tienda para vendedores', () => {
-    render(
-      <MemoryRouter>
-        <Navbar usuarioActual={{ tipo: 'Vendedor' }} />
-      </MemoryRouter>
-    );
+  it('debe reconocer roles con espacios y mayúsculas', () => {
 
-    expect(screen.getByRole('link', { name: /^pedidos$/i })).toBeTruthy();
-    expect(screen.getByRole('link', { name: /volver a la tienda/i })).toBeTruthy();
-    expect(screen.queryByRole('link', { name: /productos/i })).toBeNull();
-    expect(screen.queryByRole('link', { name: /categorías/i })).toBeNull();
-    expect(screen.queryByRole('link', { name: /ofertas/i })).toBeNull();
-    expect(screen.queryByRole('link', { name: /carrito/i })).toBeNull();
+    montar({
+      usuarioActual: {
+        nombre: 'Ana',
+        tipo: ' ADMIN '
+      }
+    });
+
+    expect(
+      screen.getByText('Administrador')
+    ).toBeTruthy();
+
+    expect(
+      screen.getByRole('link', {
+        name: 'Administración'
+      })
+    ).toBeTruthy();
+
+    expect(
+      screen.queryByRole('link', {
+        name: /carrito/i
+      })
+    ).toBeNull();
   });
+
 });
