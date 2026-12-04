@@ -15,11 +15,8 @@
     </parent>
 
     <groupId>cl.maderasfinas</groupId>
-
     <artifactId>reports-service</artifactId>
-
     <version>1.0.0</version>
-
     <name>reports-service</name>
 
     <description>
@@ -32,11 +29,25 @@
 
     <dependencies>
 
-        <!-- API REST y comunicación HTTP -->
+        <!-- API REST -->
 
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-webmvc</artifactId>
+        </dependency>
+
+        <!-- Seguridad -->
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security</artifactId>
+        </dependency>
+
+        <!-- Autenticacion JWT -->
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security-oauth2-resource-server</artifactId>
         </dependency>
 
         <!-- Validaciones -->
@@ -46,14 +57,14 @@
             <artifactId>spring-boot-starter-validation</artifactId>
         </dependency>
 
-        <!-- Monitoreo del microservicio -->
+        <!-- Monitoreo -->
 
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
 
-        <!-- Documentacion Swagger -->
+        <!-- Swagger -->
 
         <dependency>
             <groupId>org.springdoc</groupId>
@@ -61,7 +72,7 @@
             <version>3.0.1</version>
         </dependency>
 
-        <!-- Pruebas JUnit y Mockito -->
+        <!-- JUnit y Mockito -->
 
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -75,19 +86,23 @@
             <scope>test</scope>
         </dependency>
 
+        <!-- Pruebas de seguridad -->
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+
     </dependencies>
 
     <build>
-
         <plugins>
-
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
             </plugin>
-
         </plugins>
-
     </build>
 
 </project>
