@@ -1,1 +1,40 @@
-package cl.maderasfinas.backend.repositorio; import cl.maderasfinas.backend.modelo.Product; import org.springframework.data.jpa.repository.JpaRepository; import java.util.Optional; public interface ProductRepository extends JpaRepository<Product,Long>{Optional<Product> findByCodigoIgnoreCase(String codigo);}
+package cl.maderasfinas.backend.repositorio;
+
+import cl.maderasfinas.backend.modelo.Product;
+
+import jakarta.persistence.LockModeType;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+
+import java.util.Optional;
+
+@Repository
+public interface ProductRepository
+    extends JpaRepository<Product, Long> {
+
+    Optional<Product> findByCodigoIgnoreCase(
+        String codigo
+    );
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query(
+        "SELECT p FROM Product p " +
+        "WHERE LOWER(p.codigo) = LOWER(:codigo)"
+    )
+    Optional<Product> findByCodigoForUpdate(
+        @Param("codigo") String codigo
+    );
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query(
+        "SELECT p FROM Product p WHERE p.id = :id"
+    )
+    Optional<Product> findByIdForUpdate(
+        @Param("id") Long id
+    );
+}
