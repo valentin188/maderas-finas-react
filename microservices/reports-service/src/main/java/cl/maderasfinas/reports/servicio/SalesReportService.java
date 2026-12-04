@@ -137,7 +137,7 @@ public class SalesReportService {
                 .sum();
 
         BigDecimal montoTotal =
-            sumarMontos(pedidosValidos)
+            sumarMontos(pedidosValidos);
 
         BigDecimal montoEntregado =
             sumarMontos(
