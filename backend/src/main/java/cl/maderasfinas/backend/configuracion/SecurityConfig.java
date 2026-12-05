@@ -1,26 +1,410 @@
 package cl.maderasfinas.backend.configuracion;
-import com.nimbusds.jose.jwk.source.ImmutableSecret;import jakarta.servlet.http.Cookie;
-import org.springframework.beans.factory.annotation.Value;import org.springframework.context.annotation.Bean;import org.springframework.context.annotation.Configuration;
-import org.springframework.http.HttpMethod;import org.springframework.security.config.Customizer;import org.springframework.security.config.annotation.web.builders.HttpSecurity;import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
-import org.springframework.security.core.GrantedAuthority;import org.springframework.security.core.authority.SimpleGrantedAuthority;import org.springframework.security.oauth2.jwt.*;import org.springframework.security.oauth2.jose.jws.MacAlgorithm;import org.springframework.security.oauth2.server.resource.web.BearerTokenResolver;import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;import org.springframework.security.crypto.password.PasswordEncoder;import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.web.cors.*;import javax.crypto.SecretKey;import javax.crypto.spec.SecretKeySpec;import java.util.*;
-@Configuration public class SecurityConfig {
- @Bean SecretKey jwtKey(@Value("${app.jwt.secret-base64}") String s){byte[] b=Base64.getDecoder().decode(s);if(b.length<32)throw new IllegalStateException("JWT secret must be at least 32 bytes");return new SecretKeySpec(b,"HmacSHA256");}
- @Bean JwtEncoder jwtEncoder(SecretKey k){return new NimbusJwtEncoder(new ImmutableSecret<>(k));}
- @Bean JwtDecoder jwtDecoder(SecretKey k){return NimbusJwtDecoder.withSecretKey(k).macAlgorithm(MacAlgorithm.HS256).build();}
- @Bean PasswordEncoder passwordEncoder(){return new BCryptPasswordEncoder();}
- @Bean BearerTokenResolver cookieTokenResolver(){return r->{String h=r.getHeader("Authorization");if(h!=null&&h.startsWith("Bearer "))return h.substring(7);Cookie[] cs=r.getCookies();if(cs!=null)for(Cookie c:cs)if("ACCESS_TOKEN".equals(c.getName()))return c.getValue();return null;};}
- @Bean JwtAuthenticationConverter jwtAuthenticationConverter(){JwtAuthenticationConverter c=new JwtAuthenticationConverter();c.setJwtGrantedAuthoritiesConverter(j->{Object r=j.getClaims().get("roles");if(r instanceof Collection<?> v)return v.stream().<GrantedAuthority>map(x->new SimpleGrantedAuthority(x.toString())).toList();return List.of();});return c;}
- @Bean SecurityFilterChain filterChain(HttpSecurity h,BearerTokenResolver resolver,JwtAuthenticationConverter converter)throws Exception{
-  h.csrf(AbstractHttpConfigurer::disable).cors(Customizer.withDefaults()).sessionManagement(s->s.sessionCreationPolicy(org.springframework.security.config.http.SessionCreationPolicy.STATELESS)).authorizeHttpRequests(a->a
-   .requestMatchers("/api/v1/auth/login","/api/v1/auth/register","/api/v1/auth/me","/api/v1/auth/logout","/api/v1/auth/refresh","/v3/api-docs/**","/swagger-ui/**","/swagger-ui.html","/actuator/health").permitAll()
-   .requestMatchers(HttpMethod.GET,"/api/v1/products/**").permitAll().requestMatchers("/api/v1/auth/**").authenticated().requestMatchers("/api/v1/users/**").hasRole("ADMIN")
-   .requestMatchers(HttpMethod.POST,"/api/v1/products/**").hasRole("ADMIN").requestMatchers(HttpMethod.PUT,"/api/v1/products/**").hasRole("ADMIN").requestMatchers(HttpMethod.DELETE,"/api/v1/products/**").hasRole("ADMIN")
-   .requestMatchers(HttpMethod.GET,"/api/v1/orders/**").hasAnyRole("ADMIN","VENDEDOR")
-   .requestMatchers(HttpMethod.POST,"/api/v1/orders/**").hasAnyRole("ADMIN","VENDEDOR","CLIENTE")
-   .requestMatchers(HttpMethod.PATCH,"/api/v1/orders/**").hasAnyRole("ADMIN","VENDEDOR")
-   .anyRequest().authenticated()).oauth2ResourceServer(o->o.bearerTokenResolver(resolver).jwt(j->j.jwtAuthenticationConverter(converter)));return h.build();
- }
- @Bean CorsConfigurationSource corsConfigurationSource(@Value("${app.cors.allowed-origin}") String origin){CorsConfiguration c=new CorsConfiguration();c.setAllowedOrigins(List.of(origin));c.setAllowedMethods(List.of("GET","POST","PUT","PATCH","DELETE","OPTIONS"));c.setAllowedHeaders(List.of("Content-Type","Authorization","X-Requested-With"));c.setAllowCredentials(true);UrlBasedCorsConfigurationSource s=new UrlBasedCorsConfigurationSource();s.registerCorsConfiguration("/**",c);return s;}
-}
 
+import com.nimbusds.jose.jwk.source.ImmutableSecret;
+
+import jakarta.servlet.DispatcherType;
+import jakarta.servlet.http.Cookie;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+import org.springframework.http.HttpMethod;
+
+import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.http.SessionCreationPolicy;
+
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+
+import org.springframework.security.oauth2.jwt.*;
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+
+import org.springframework.security.oauth2.server.resource.web.BearerTokenResolver;
+import org.springframework.security.oauth2.server.resource.web.DefaultBearerTokenResolver;
+
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+
+import org.springframework.security.web.SecurityFilterChain;
+
+import org.springframework.web.cors.*;
+
+import javax.crypto.SecretKey;
+import javax.crypto.spec.SecretKeySpec;
+
+import java.util.*;
+
+@Configuration
+public class SecurityConfig {
+
+    // CLAVE DE SEGURIDAD JWT
+
+    @Bean
+    SecretKey jwtKey(
+        @Value("${app.jwt.secret-base64}") String secret
+    ) {
+
+        byte[] bytes =
+            Base64.getDecoder().decode(secret);
+
+        if (bytes.length < 32) {
+
+            throw new IllegalStateException(
+                "JWT secret must be at least 32 bytes"
+            );
+
+        }
+
+        return new SecretKeySpec(
+            bytes,
+            "HmacSHA256"
+        );
+    }
+
+    // GENERAR JWT
+
+    @Bean
+    JwtEncoder jwtEncoder(SecretKey key) {
+
+        return new NimbusJwtEncoder(
+            new ImmutableSecret<>(key)
+        );
+    }
+
+    // VALIDAR JWT
+
+    @Bean
+    JwtDecoder jwtDecoder(SecretKey key) {
+
+        NimbusJwtDecoder decoder =
+            NimbusJwtDecoder
+
+                .withSecretKey(key)
+
+                .macAlgorithm(MacAlgorithm.HS256)
+
+                .build();
+
+        decoder.setJwtValidator(
+
+            JwtValidators.createDefaultWithIssuer(
+                "maderas-finas"
+            )
+
+        );
+
+        return decoder;
+    }
+
+    // PROTEGER CONTRASENAS
+
+    @Bean
+    PasswordEncoder passwordEncoder() {
+
+        return new BCryptPasswordEncoder();
+
+    }
+
+    // RECUPERAR TOKEN DE AUTENTICACION
+
+    @Bean
+    BearerTokenResolver cookieTokenResolver() {
+
+        DefaultBearerTokenResolver resolver =
+            new DefaultBearerTokenResolver();
+
+        return request -> {
+
+            String token = resolver.resolve(request);
+
+            if (token != null) {
+
+                return token;
+
+            }
+
+            Cookie[] cookies = request.getCookies();
+
+            if (cookies != null) {
+
+                for (Cookie cookie : cookies) {
+
+                    if (
+                        "ACCESS_TOKEN".equals(cookie.getName())
+                        && !cookie.getValue().isBlank()
+                    ) {
+
+                        return cookie.getValue();
+
+                    }
+                }
+            }
+
+            return null;
+
+        };
+    }
+
+    // CONVERTIR ROLES DEL JWT
+
+    @Bean
+    JwtAuthenticationConverter jwtAuthenticationConverter() {
+
+        JwtAuthenticationConverter converter =
+            new JwtAuthenticationConverter();
+
+        converter.setJwtGrantedAuthoritiesConverter(jwt -> {
+
+            Object roles = jwt.getClaims().get("roles");
+
+            if (roles instanceof Collection<?> valores) {
+
+                return valores.stream()
+
+                    .filter(Objects::nonNull)
+
+                    .<GrantedAuthority>map(valor ->
+
+                        new SimpleGrantedAuthority(
+                            valor.toString()
+                        )
+
+                    )
+
+                    .toList();
+            }
+
+            return List.of();
+
+        });
+
+        return converter;
+    }
+
+    // REGLAS DE SEGURIDAD
+
+    @Bean
+    SecurityFilterChain filterChain(
+
+        HttpSecurity http,
+        BearerTokenResolver resolver,
+        JwtAuthenticationConverter converter
+
+    ) throws Exception {
+
+        http
+
+            .csrf(AbstractHttpConfigurer::disable)
+
+            .cors(Customizer.withDefaults())
+
+            .sessionManagement(session ->
+
+                session.sessionCreationPolicy(
+                    SessionCreationPolicy.STATELESS
+                )
+
+            )
+
+            .authorizeHttpRequests(auth -> auth
+
+                // PERMITIR RESPUESTAS DE ERROR
+
+                .dispatcherTypeMatchers(
+                    DispatcherType.ERROR
+                ).permitAll()
+
+                // AUTENTICACION Y DOCUMENTACION
+
+                .requestMatchers(
+
+                    "/api/v1/auth/login",
+                    "/api/v1/auth/register",
+                    "/api/v1/auth/me",
+                    "/api/v1/auth/logout",
+                    "/api/v1/auth/refresh",
+                    "/v3/api-docs/**",
+                    "/swagger-ui/**",
+                    "/swagger-ui.html",
+                    "/actuator/health"
+
+                ).permitAll()
+
+                // CONSULTAR PRODUCTOS
+
+                .requestMatchers(
+
+                    HttpMethod.GET,
+                    "/api/v1/products/**"
+
+                ).permitAll()
+
+                // AUTENTICACION
+
+                .requestMatchers(
+                    "/api/v1/auth/**"
+                ).authenticated()
+
+                // ADMINISTRACION DE USUARIOS
+
+                .requestMatchers(
+                    "/api/v1/users/**"
+                ).hasRole("ADMIN")
+
+                // ADMINISTRACION DE PRODUCTOS
+
+                .requestMatchers(
+
+                    HttpMethod.POST,
+                    "/api/v1/products/**"
+
+                ).hasRole("ADMIN")
+
+                .requestMatchers(
+
+                    HttpMethod.PUT,
+                    "/api/v1/products/**"
+
+                ).hasRole("ADMIN")
+
+                .requestMatchers(
+
+                    HttpMethod.DELETE,
+                    "/api/v1/products/**"
+
+                ).hasRole("ADMIN")
+
+                // CONSULTAR PEDIDOS
+
+                .requestMatchers(
+
+                    HttpMethod.GET,
+                    "/api/v1/orders/**"
+
+                ).hasAnyRole("ADMIN", "VENDEDOR")
+
+                // CREAR PEDIDOS
+
+                .requestMatchers(
+
+                    HttpMethod.POST,
+                    "/api/v1/orders/**"
+
+                ).hasAnyRole("ADMIN", "CLIENTE")
+
+                // ACTUALIZAR ESTADO DE PEDIDOS
+
+                .requestMatchers(
+
+                    HttpMethod.PATCH,
+                    "/api/v1/orders/**"
+
+                ).hasRole("ADMIN")
+
+                // CONSULTAR DEVOLUCIONES
+
+                .requestMatchers(
+
+                    HttpMethod.GET,
+                    "/api/v1/internal/returns",
+                    "/api/v1/internal/returns/**"
+
+                ).hasRole("ADMIN")
+
+                // REGISTRAR DEVOLUCIONES
+
+                .requestMatchers(
+
+                    HttpMethod.POST,
+                    "/api/v1/internal/returns"
+
+                ).hasRole("ADMIN")
+
+                // BLOQUEAR OTRAS RUTAS INTERNAS
+
+                .requestMatchers(
+                    "/api/v1/internal/**"
+                ).denyAll()
+
+                // BLOQUEAR OPERACIONES NO AUTORIZADAS
+
+                .anyRequest().denyAll()
+
+            )
+
+            .oauth2ResourceServer(oauth -> oauth
+
+                .bearerTokenResolver(resolver)
+
+                .jwt(jwt ->
+
+                    jwt.jwtAuthenticationConverter(
+                        converter
+                    )
+
+                )
+
+            );
+
+        return http.build();
+    }
+
+    // CONFIGURACION CORS
+
+    @Bean
+    CorsConfigurationSource corsConfigurationSource(
+
+        @Value("${app.cors.allowed-origin}")
+        String origin
+
+    ) {
+
+        CorsConfiguration config =
+            new CorsConfiguration();
+
+        config.setAllowedOrigins(
+            List.of(origin)
+        );
+
+        config.setAllowedMethods(
+
+            List.of(
+                "GET",
+                "POST",
+                "PUT",
+                "PATCH",
+                "DELETE",
+                "OPTIONS"
+            )
+
+        );
+
+        config.setAllowedHeaders(
+
+            List.of(
+                "Content-Type",
+                "Authorization",
+                "X-Requested-With",
+                "Idempotency-Key"
+            )
+
+        );
+
+        config.setAllowCredentials(true);
+
+        UrlBasedCorsConfigurationSource source =
+            new UrlBasedCorsConfigurationSource();
+
+        source.registerCorsConfiguration(
+            "/**",
+            config
+        );
+
+        return source;
+    }
+}
