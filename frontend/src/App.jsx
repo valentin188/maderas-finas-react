@@ -26,6 +26,8 @@ import Ventas from './pages/admin/Ventas';
 import Devoluciones from './pages/admin/Devoluciones';
 
 import Pedidos from './pages/vendedor/Pedidos';
+import PedidosConsulta from './pages/vendedor/PedidosConsulta';
+
 import Carrito from './pages/Carrito';
 import Checkout from './pages/Checkout';
 import ResultadoCompra from './pages/ResultadoCompra';
@@ -36,8 +38,6 @@ import {
   obtenerCarrito
 } from './data/mockData';
 
-// COMUNICACION CON API GATEWAY
-
 import {
   apiCurrentUser,
   apiLogout,
@@ -47,12 +47,10 @@ import {
 // CONFIGURACION DE RUTAS
 
 export function RutasApp({
-
   usuarioActual,
   iniciarSesion,
   carrito,
   setCarrito
-
 }) {
 
   const tipo = String(
@@ -67,25 +65,16 @@ export function RutasApp({
       ? '/admin'
       : '/pedidos';
 
-  // PROTEGER RUTAS SEGUN EL ROL
+  // PROTEGER RUTAS POR ROL
 
   const protegerRuta = (roles, pagina) => {
 
     if (!usuarioActual) {
-
-      return (
-        <Navigate
-          to="/login"
-          replace
-        />
-      );
-
+      return <Navigate to="/login" replace />;
     }
 
     return roles.includes(tipo)
-
       ? pagina
-
       : <Navigate to="/" replace />;
 
   };
@@ -93,14 +82,8 @@ export function RutasApp({
   // RESTRINGIR TIENDA PARA PERSONAL INTERNO
 
   const protegerTienda = pagina =>
-
     esPersonal
-
-      ? <Navigate
-          to={destinoPersonal}
-          replace
-        />
-
+      ? <Navigate to={destinoPersonal} replace />
       : pagina;
 
   return (
@@ -116,7 +99,7 @@ export function RutasApp({
         }
       />
 
-      {/* CATALOGO DE PRODUCTOS */}
+      {/* CATALOGO */}
 
       <Route
         path="/productos"
@@ -167,17 +150,21 @@ export function RutasApp({
         }
       />
 
-      {/* PEDIDOS */}
+      {/* PEDIDOS SEGUN ROL */}
 
       <Route
         path="/pedidos"
         element={protegerRuta(
           ['vendedor', 'admin'],
-          <Pedidos />
+
+          tipo === 'admin'
+            ? <Pedidos />
+            : <PedidosConsulta />
+
         )}
       />
 
-      {/* CARRITO DE COMPRAS */}
+      {/* CARRITO */}
 
       <Route
         path="/carrito"
@@ -189,7 +176,7 @@ export function RutasApp({
         )}
       />
 
-      {/* FINALIZACION DE COMPRA */}
+      {/* CHECKOUT */}
 
       <Route
         path="/checkout"
@@ -219,7 +206,7 @@ export function RutasApp({
         )}
       />
 
-      {/* PANEL ADMINISTRATIVO */}
+      {/* ADMINISTRACION */}
 
       <Route
         path="/admin"
@@ -229,8 +216,6 @@ export function RutasApp({
         )}
       />
 
-      {/* CRUD DE USUARIOS */}
-
       <Route
         path="/admin/usuarios"
         element={protegerRuta(
@@ -238,8 +223,6 @@ export function RutasApp({
           <Usuarios />
         )}
       />
-
-      {/* CRUD DE PRODUCTOS */}
 
       <Route
         path="/admin/productos"
@@ -249,8 +232,6 @@ export function RutasApp({
         )}
       />
 
-      {/* REPORTES DE VENTAS */}
-
       <Route
         path="/admin/ventas"
         element={protegerRuta(
@@ -258,8 +239,6 @@ export function RutasApp({
           <Ventas />
         )}
       />
-
-      {/* GESTION DE DEVOLUCIONES */}
 
       <Route
         path="/admin/devoluciones"
@@ -288,7 +267,7 @@ export default function App() {
   const [carrito, setCarrito] =
     useState(() => obtenerCarrito());
 
-  // RECUPERAR SESION Y CATALOGO REAL
+  // RECUPERAR SESION Y CATALOGO
 
   useEffect(() => {
 
@@ -313,11 +292,8 @@ export default function App() {
           const catalogo = new Map(
 
             productos.map(producto => [
-
               producto.codigo,
-
               producto
-
             ])
 
           );
@@ -331,25 +307,18 @@ export default function App() {
               !producto ||
               Number(producto.stock) < 1
             ) {
-
               return [];
-
             }
 
             return [
 
               {
-
                 ...producto,
 
                 cantidad: Math.min(
-
                   Number(item.cantidad) || 1,
-
                   Number(producto.stock)
-
                 )
-
               }
 
             ];
@@ -384,7 +353,7 @@ export default function App() {
 
   };
 
-  // TOTAL DE PRODUCTOS EN EL CARRITO
+  // TOTAL DEL CARRITO
 
   const cantidadTotalCarrito =
     carrito.reduce(
@@ -406,9 +375,7 @@ export default function App() {
         className="container py-5 text-center"
         role="status"
       >
-
         Cargando sesión…
-
       </div>
 
     );
@@ -424,27 +391,18 @@ export default function App() {
       <div className="d-flex flex-column min-vh-100">
 
         <Navbar
-
           usuarioActual={usuarioActual}
-
           cerrarSesion={cerrarSesion}
-
           cantidadCarrito={cantidadTotalCarrito}
-
         />
 
         <main className="flex-grow-1">
 
           <RutasApp
-
             usuarioActual={usuarioActual}
-
             iniciarSesion={setUsuarioActual}
-
             carrito={carrito}
-
             setCarrito={setCarrito}
-
           />
 
         </main>
@@ -454,5 +412,7 @@ export default function App() {
       </div>
 
     </BrowserRouter>
+
   );
+
 }
