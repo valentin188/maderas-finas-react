@@ -41,13 +41,41 @@ spring:
 
                 - SetPath=/v3/api-docs
 
+            - id: maderas-finas-returns
+
+              order: -10
+
+              uri: ${RETURNS_URI:http://127.0.0.1:8083}
+
+              predicates:
+
+                - Path=/maderas-finas-api/api/v1/returns,/maderas-finas-api/api/v1/returns/**
+
+              filters:
+
+                - StripPrefix=1
+
+            - id: maderas-finas-returns-docs
+
+              order: -10
+
+              uri: ${RETURNS_URI:http://127.0.0.1:8083}
+
+              predicates:
+
+                - Path=/maderas-finas-api/docs/returns
+
+              filters:
+
+                - SetPath=/v3/api-docs
+
             - id: maderas-finas-api
 
               uri: ${BACKEND_URI:http://127.0.0.1:8081}
 
               predicates:
 
-                - Path=/maderas-finas-api/**
+                - Path=/maderas-finas-api/api/v1/auth/**,/maderas-finas-api/api/v1/users/**,/maderas-finas-api/api/v1/products/**,/maderas-finas-api/api/v1/orders/**,/maderas-finas-api/v3/api-docs/**,/maderas-finas-api/swagger-ui.html,/maderas-finas-api/swagger-ui/**
 
               filters:
 
