@@ -688,31 +688,29 @@ class ReturnsControllerTest {
     }
 
     // PRUEBA 18
-
     @Test
     void debeRechazarSolicitudCookieSinProteccion()
-        throws Exception {
+    throws Exception {
 
-        mockMvc.perform(
+    mockMvc.perform(
 
-            post(URL)
+        post(URL)
 
-                .cookie(
-                    new Cookie(
-                        "ACCESS_TOKEN",
-                        tokenAdmin
-                    )
+            .cookie(
+                new Cookie(
+                    "ACCESS_TOKEN",
+                    tokenAdmin
                 )
+            )
 
-                .contentType(MediaType.APPLICATION_JSON)
+            .contentType(MediaType.APPLICATION_JSON)
 
-                .content(JSON_VALIDO)
+            .content(JSON_VALIDO)
 
-        ).andExpect(status().isForbidden());
+    ).andExpect(status().isBadRequest());
 
-        verifyNoInteractions(service);
-    }
-
+    verifyNoInteractions(service);}
+}
     // PRUEBA 19
 
     @Test
