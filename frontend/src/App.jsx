@@ -23,6 +23,7 @@ import PanelAdmin from './pages/admin/Inicio';
 import Usuarios from './pages/admin/Usuarios';
 import ProductosAdmin from './pages/admin/Productos';
 import Ventas from './pages/admin/Ventas';
+import Devoluciones from './pages/admin/Devoluciones';
 
 import Pedidos from './pages/vendedor/Pedidos';
 import Carrito from './pages/Carrito';
@@ -258,6 +259,16 @@ export function RutasApp({
         )}
       />
 
+      {/* GESTION DE DEVOLUCIONES */}
+
+      <Route
+        path="/admin/devoluciones"
+        element={protegerRuta(
+          ['admin'],
+          <Devoluciones />
+        )}
+      />
+
     </Routes>
 
   );
@@ -443,7 +454,5 @@ export default function App() {
       </div>
 
     </BrowserRouter>
-
   );
-
 }
