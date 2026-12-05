@@ -16,14 +16,14 @@ export default function Inicio() {
 
       <p className="admin-dashboard-intro mb-5">
         Desde este panel puedes gestionar los productos,
-        usuarios y reportes de ventas del sistema.
+        usuarios, reportes de ventas y devoluciones del sistema.
       </p>
 
       <div className="row g-4">
 
         {/* GESTION DE PRODUCTOS */}
 
-        <div className="col-12 col-md-6 col-lg-4">
+        <div className="col-12 col-md-6 col-lg-3">
 
           <article className="card admin-dashboard-card h-100">
 
@@ -51,7 +51,7 @@ export default function Inicio() {
 
         {/* GESTION DE USUARIOS */}
 
-        <div className="col-12 col-md-6 col-lg-4">
+        <div className="col-12 col-md-6 col-lg-3">
 
           <article className="card admin-dashboard-card h-100">
 
@@ -79,7 +79,7 @@ export default function Inicio() {
 
         {/* REPORTES DE VENTAS */}
 
-        <div className="col-12 col-md-6 col-lg-4">
+        <div className="col-12 col-md-6 col-lg-3">
 
           <article className="card admin-dashboard-card h-100">
 
@@ -106,10 +106,38 @@ export default function Inicio() {
 
         </div>
 
+        {/* GESTION DE DEVOLUCIONES */}
+
+        <div className="col-12 col-md-6 col-lg-3">
+
+          <article className="card admin-dashboard-card h-100">
+
+            <div className="card-body d-flex flex-column">
+
+              <h2>Devoluciones</h2>
+
+              <p>
+                Registra devoluciones parciales y totales,
+                consulta su historial y administra
+                la reposición de inventario.
+              </p>
+
+              <Link
+                to="/admin/devoluciones"
+                className="btn btn-madera mt-auto align-self-start"
+              >
+                Gestionar devoluciones
+              </Link>
+
+            </div>
+
+          </article>
+
+        </div>
+
       </div>
 
     </section>
 
   );
-
 }
